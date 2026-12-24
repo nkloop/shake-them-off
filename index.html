@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
@@ -43,7 +43,7 @@ body {
 	flex-direction: column;
 	justify-content: center;
 	align-items: center;
-	visibility: hidden;
+	visibility: visible;
 }
 
 #status-splash {
@@ -104,15 +104,26 @@ body {
 		</noscript>
 
 		<div id="status">
+<style>#boot{font:16px system-ui;text-align:center;padding:12px}#boot b{display:block;font-size:30px;color:#ffd33d;font-style:italic;margin-bottom:14px}#boot button{background:#ffd33d;color:#111;border:0;padding:9px 19px;font:bold 16px system-ui;margin:12px}</style>
+<div id="boot"><b>甩掉他们！</b><span id="phase">正在连接游戏…</span>
+<div id="retry" hidden>加载过慢？可用 Chrome 或 Safari 打开<br><button onclick="location.replace(location.pathname+'?retry='+Date.now())">重新加载</button></div></div>
 			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
+		<script>
+const phase=document.getElementById('phase'), retryBox=document.getElementById('retry');
+function showRetry(){ retryBox.hidden=false; }
+setTimeout(showRetry,15000);
+function bootFailure(){phase.textContent='游戏资源未能加载，请检查网络或浏览器兼容性';showRetry();}
+</script>
+<script src="index.js" onerror="bootFailure()"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6009040,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+if(typeof Engine==='undefined') throw Error('Game engine unavailable');
+phase.textContent='正在下载游戏资源…';
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
@@ -150,7 +161,7 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 
 	function displayFailureNotice(err) {
-		console.error(err);
+		bootFailure();console.error(err);
 		if (err instanceof Error) {
 			setStatusNotice(err.message);
 		} else if (typeof err === 'string') {
@@ -202,7 +213,8 @@ const engine = new Engine(GODOT_CONFIG);
 		engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
-					statusProgress.value = current;
+					phase.textContent=current>=total?'正在启动游戏…':'正在下载游戏资源 · '+Math.floor(100*current/total)+'%';
+                    statusProgress.value = current;
 					statusProgress.max = total;
 				} else {
 					statusProgress.removeAttribute('value');
